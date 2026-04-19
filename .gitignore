@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Large Data & Models
+*.zip
+*.h5
+*.mat
+models/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

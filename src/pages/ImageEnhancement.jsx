@@ -20,32 +20,34 @@ const ImageEnhancement = ({ onUseImage, onBack }) => {
   };
 
   useEffect(() => {
-    if (status === 'loading') {
-      const timer = setTimeout(() => {
-        if (image) {
-          const img = new Image();
-          img.src = image.url;
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.width;
-            canvas.height = img.height;
-            const ctx = canvas.getContext('2d');
-            ctx.filter = 'brightness(125%) contrast(125%) saturate(50%) sepia(15%)';
-            ctx.drawImage(img, 0, 0);
-            canvas.toBlob((blob) => {
-              if (blob) {
-                const enhancedUrl = URL.createObjectURL(blob);
-                const enhancedFile = new File([blob], 'enhanced-' + image.file.name, { type: 'image/png' });
-                setEnhancedImage({ url: enhancedUrl, file: enhancedFile });
-              }
-              setStatus('complete');
-            }, 'image/png');
-          };
-        } else {
+    if (status === 'loading' && image) {
+      const enhanceImage = async () => {
+        try {
+          const formData = new FormData();
+          formData.append('file', image.file);
+
+          const response = await fetch('http://localhost:8000/enhance', {
+            method: 'POST',
+            body: formData,
+          });
+
+          if (!response.ok) throw new Error("Enhancement failed");
+
+          const blob = await response.blob();
+          const enhancedUrl = URL.createObjectURL(blob);
+          const enhancedFile = new File([blob], 'enhanced-' + image.file.name, { type: 'image/png' });
+          
+          setEnhancedImage({ url: enhancedUrl, file: enhancedFile });
+          setStatus('complete');
+        } catch (error) {
+          console.error("Enhancement error:", error);
+          // Fallback to original image on error
+          setEnhancedImage(image);
           setStatus('complete');
         }
-      }, 2000);
-      return () => clearTimeout(timer);
+      };
+
+      enhanceImage();
     }
   }, [status, image]);
 

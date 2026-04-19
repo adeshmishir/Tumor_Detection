@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Search, Loader2, Database, Brain, Network, Microchip, ArrowRight } from 'lucide-react';
 
-const Analysis = ({ onComplete }) => {
+const Analysis = ({ patientImages, onComplete, onResult }) => {
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState("Initializing neural networks...");
 
@@ -14,25 +14,54 @@ const Analysis = ({ onComplete }) => {
   ];
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(timer);
-          return 100;
-        }
-        return prev + 1.2;
-      });
-    }, 30);
+    const runAnalysis = async () => {
+      if (!patientImages || patientImages.length === 0) {
+        setStatus("No image found to analyze.");
+        return;
+      }
+
+      try {
+        const image = patientImages[0];
+        const formData = new FormData();
+        formData.append('file', image.file);
+
+        // API Call to FastAPI
+        const response = await fetch('http://localhost:8000/predict', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!response.ok) throw new Error("Backend connection failed");
+        
+        const result = await response.json();
+        
+        // Pass result up to App state
+        if (onResult) onResult(result);
+
+        // Completion logic
+        setProgress(100);
+        setStatus("Analysis Complete");
+      } catch (error) {
+        console.error("Analysis error:", error);
+        setStatus("Error: Could not reach backend server.");
+      }
+    };
+
+    const progressTimer = setInterval(() => {
+      setProgress((prev) => (prev >= 90 ? prev : prev + 2));
+    }, 100);
 
     const statusTimer = setInterval(() => {
       setStatus(statusMessages[Math.floor(Math.random() * statusMessages.length)]);
-    }, 600);
+    }, 1000);
+
+    runAnalysis();
 
     return () => {
-      clearInterval(timer);
+      clearInterval(progressTimer);
       clearInterval(statusTimer);
     };
-  }, [onComplete]);
+  }, [patientImages, onResult]);
 
   return (
     <div className="max-w-xl mx-auto px-6 py-24 text-center">

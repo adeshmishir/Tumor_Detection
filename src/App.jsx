@@ -86,7 +86,11 @@ const App = () => {
               exit="exit"
               transition={{ duration: 0.4 }}
             >
-              <Analysis onComplete={handleAnalysisComplete} />
+              <Analysis 
+                patientImages={patientImages}
+                onComplete={handleAnalysisComplete} 
+                onResult={(res) => setPatientData(prev => ({ ...prev, ...res }))}
+              />
             </motion.div>
           )}
 
